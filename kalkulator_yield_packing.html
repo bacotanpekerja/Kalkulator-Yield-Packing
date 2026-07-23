@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kalkulator Yield Packing SPF</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #f0f1f3;
+    color: #222;
+    padding: 16px;
+    max-width: 700px;
+    margin: 0 auto;
+    overflow-x: hidden;
+  }
+  .copyright { text-align: center; font-size: 11px; color: #999; margin-bottom: 6px; }
+  .info-aktivasi {
+    text-align: center; font-size: 12px; font-weight: 600; color: #1a8a4c;
+    background: #e6f7ee; border-radius: 8px; padding: 8px; margin-bottom: 12px;
+  }
+  h1 { font-size: 20px; text-align: center; margin-bottom: 16px; color: #1a1a1a; }
+  .card { background: #fff; border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); padding: 18px; margin-bottom: 16px; }
+  label { display: block; font-size: 14px; font-weight: 600; margin: 12px 0 6px; color: #444; }
+  label:first-child { margin-top: 0; }
+  .label-opsional { font-weight: 400; color: #999; font-size: 12px; }
+  select, input[type="number"], input[type="text"] {
+    width: 100%; padding: 12px 14px; font-size: 16px;
+    border: 1px solid #d5d8dc; border-radius: 10px; background: #fafbfc;
+  }
+  select:focus, input:focus { outline: none; border-color: #4a7fe0; background: #fff; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  button {
+    flex: 1 1 45%; padding: 14px 10px; font-size: 15px; font-weight: 600;
+    border: none; border-radius: 10px; cursor: pointer; min-width: 130px;
+  }
+  .btn-primary { background: #2f6fed; color: #fff; }
+  .btn-secondary { background: #e4e6ea; color: #333; }
+  .btn-info { background: #eef2ff; color: #2f4fd0; }
+  .btn-success { background: #e6f7ee; color: #1a8a4c; }
+  .btn-danger { background: #fdeaea; color: #c0392b; }
+  .btn-whatsapp { background: #25d366; color: #fff; width: 100%; margin-top: 12px; flex: 1 1 100%; }
+  button:active { transform: scale(0.97); }
+
+  .hasil-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .hasil-item { background: #f7f8fa; border-radius: 10px; padding: 12px; text-align: center; }
+  .hasil-item.full { grid-column: 1 / -1; background: #eef2ff; }
+  .hasil-item .label { font-size: 12px; color: #777; margin-bottom: 4px; }
+  .hasil-item .value { font-size: 18px; font-weight: 700; color: #1a1a1a; }
+
+  .status-box { margin-top: 14px; padding: 14px; border-radius: 10px; text-align: center; font-weight: 700; font-size: 16px; }
+  .status-normal { background: #e6f7ee; color: #1a8a4c; }
+  .status-cek { background: #fff8e1; color: #9a7300; }
+  .status-cek .sub { display: block; font-size: 12px; font-weight: 500; margin-top: 6px; color: #7a5c00; }
+  .status-warning { background: #e02b2b; color: #fff; }
+  .status-warning .badge {
+    display: inline-block; background: #000; color: #ffd60a;
+    padding: 8px 18px; border-radius: 8px; font-size: 16px; margin-bottom: 10px;
+  }
+  .status-warning .sub { display: block; font-size: 13px; font-weight: 500; color: #ffe9e9; margin-top: 4px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; }
+  th, td { border: 1px solid #e2e4e8; padding: 6px; text-align: center; white-space: nowrap; }
+  th { background: #f0f1f3; }
+  .table-wrap { overflow-x: auto; }
+
+  .modal-overlay {
+    display: none; position: fixed; top:0; left:0; right:0; bottom:0;
+    background: rgba(0,0,0,0.45); align-items: center; justify-content: center; z-index: 100; padding: 16px;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal-box { background: #fff; border-radius: 14px; padding: 18px; width: 100%; max-width: 420px; max-height: 85vh; overflow-y: auto; }
+  .modal-box h2 { font-size: 17px; margin-bottom: 12px; }
+  .produk-list-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px; border: 1px solid #e2e4e8; border-radius: 8px; margin-bottom: 8px; font-size: 13px;
+  }
+  .produk-list-item .info { flex: 1; }
+  .produk-list-item .aksi button { flex: none; padding: 6px 10px; font-size: 12px; margin-left: 4px; }
+  .close-modal { margin-top: 14px; width: 100%; }
+
+  /* Gerbang Aktivasi */
+  .gate-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: #1a1a1a;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px; overflow-y: auto; z-index: 300;
+  }
+  .gate-box { background: #fff; border-radius: 14px; padding: 26px 22px; max-width: 360px; width: 100%; text-align: center; }
+  .gate-box h2 { font-size: 18px; margin-bottom: 10px; }
+  .gate-box p { font-size: 13px; color: #555; margin-bottom: 16px; line-height: 1.4; }
+  .gate-box input { text-align: center; letter-spacing: 1px; margin-bottom: 14px; text-transform: uppercase; }
+  .gate-box button { width: 100%; }
+</style>
+</head>
+<body>
+
+<!-- GERBANG AKTIVASI -->
+<div class="gate-overlay" id="gateOverlay">
+  <div class="gate-box">
+    <h2>🔒 Aktivasi Diperlukan</h2>
+    <p id="gateMessage">Masukkan kunci aktivasi untuk menggunakan aplikasi ini.</p>
+    <input type="text" id="inputKunci" placeholder="Contoh: FMH-311220261830-1234"
+      autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false">
+    <button class="btn-primary" onclick="cekAktivasi()">AKTIFKAN</button>
+  </div>
+</div>
+
+<!-- KONTEN APLIKASI -->
+<div id="appContent" style="display:none;">
+
+<div class="copyright">© Febri Muhammad Husni</div>
+<div class="info-aktivasi" id="infoAktivasi"></div>
+<h1>⚙️ KALKULATOR YIELD PACKING SPF</h1>
+
+<div class="card">
+  <label for="inputKodeProduksi">Kode Produksi <span class="label-opsional">(opsional)</span></label>
+  <input type="text" id="inputKodeProduksi" placeholder="Contoh: PRD-220726-01">
+
+  <label for="inputKodePacking">Kode Packing <span class="label-opsional">(opsional)</span></label>
+  <input type="text" id="inputKodePacking" placeholder="Contoh: PACK-220726-A">
+
+  <label for="selectProduk">Produk</label>
+  <select id="selectProduk"></select>
+
+  <label for="selectGramasi">Gramasi (Gr)</label>
+  <select id="selectGramasi"></select>
+
+  <label for="inputBatchKe">Batch Ke- <span class="label-opsional">(opsional)</span></label>
+  <input type="number" id="inputBatchKe" step="1" placeholder="Contoh: 1">
+
+  <label for="inputBeratBatch">Berat Batch (Kg)</label>
+  <input type="number" id="inputBeratBatch" step="0.01" placeholder="Contoh: 100">
+
+  <label for="inputJumlahPack">Jumlah Pack</label>
+  <input type="number" id="inputJumlahPack" step="1" placeholder="Contoh: 380">
+
+  <label for="inputRework">Rework (Kg)</label>
+  <input type="number" id="inputRework" step="0.01" placeholder="0">
+
+  <label for="inputDustMeat">Dust Meat (Kg)</label>
+  <input type="number" id="inputDustMeat" step="0.01" placeholder="0">
+
+  <label for="inputKontaminasi">Kontaminasi (Kg)</label>
+  <input type="number" id="inputKontaminasi" step="0.01" placeholder="0">
+
+  <div class="btn-row">
+    <button class="btn-primary" onclick="hitungYield()">HITUNG</button>
+    <button class="btn-secondary" onclick="resetForm()">RESET</button>
+    <button class="btn-info" onclick="bukaModalProduk()">KELOLA PRODUK</button>
+    <button class="btn-success" onclick="exportCSV()">EXPORT CSV</button>
+  </div>
+</div>
+
+<div class="card" id="cardHasil" style="display:none;">
+  <div class="hasil-grid">
+    <div class="hasil-item full"><div class="label">Berat Batch (Kg)</div><div class="value" id="hasilBeratBatchTampil">-</div></div>
+    <div class="hasil-item"><div class="label">Berat Pack (Kg)</div><div class="value" id="hasilBeratPack">-</div></div>
+    <div class="hasil-item"><div class="label">Total Hasil Keseluruhan (Kg)</div><div class="value" id="hasilTotalHasil">-</div></div>
+    <div class="hasil-item"><div class="label">Selisih (Kg)</div><div class="value" id="hasilSelisih">-</div></div>
+    <div class="hasil-item"><div class="label">Yield (%)</div><div class="value" id="hasilYield">-</div></div>
+  </div>
+  <div class="status-box" id="statusBox"></div>
+  <button class="btn-whatsapp" onclick="bagikanWhatsApp()">📤 BAGIKAN KE WHATSAPP</button>
+</div>
+
+<div class="card">
+  <div class="btn-row" style="margin-top:0;">
+    <button class="btn-danger" onclick="hapusRiwayat()">HAPUS RIWAYAT</button>
+    <button class="btn-danger" onclick="resetSemuaData()">RESET SEMUA DATA</button>
+  </div>
+  <h2 style="font-size:15px; margin-top:14px; margin-bottom:4px;">Riwayat Perhitungan</h2>
+  <div class="table-wrap">
+    <table id="tabelRiwayat">
+      <thead>
+        <tr>
+          <th>Tanggal</th><th>Jam</th><th>Kode Produksi</th><th>Kode Packing</th><th>Produk</th><th>Gramasi</th>
+          <th>Batch Ke-</th><th>Berat Batch</th>
+          <th>Jml Pack</th><th>Berat Pack</th><th>Total Hasil Keseluruhan</th><th>Selisih</th><th>Yield</th><th>Status</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal Kelola Produk -->
+<div class="modal-overlay" id="modalProduk">
+  <div class="modal-box">
+    <h2>Kelola Produk</h2>
+    <input type="hidden" id="editIndex" value="-1">
+    <label for="modalNamaProduk">Nama Produk</label>
+    <input type="text" id="modalNamaProduk" placeholder="Contoh: Beef Sliced">
+    <label for="modalGramasi">Gramasi (pisahkan koma jika lebih dari satu, contoh: 250,450)</label>
+    <input type="text" id="modalGramasi" placeholder="Contoh: 250,450">
+    <div class="btn-row">
+      <button class="btn-primary" onclick="tambahAtauUpdateProduk()" id="btnTambahProduk">TAMBAH</button>
+    </div>
+
+    <div id="daftarProduk" style="margin-top:16px;"></div>
+
+    <button class="btn-secondary close-modal" onclick="tutupModalProduk()">TUTUP</button>
+  </div>
+</div>
+
+</div><!-- /appContent -->
+
+<script>
+/* ============================================================
+   KONFIGURASI AKTIVASI
+   ============================================================ */
+const SALT_AKTIVASI = "BACOTANPEKERJA2026";
+const KEY_KUNCI_TERSIMPAN = "yieldProduk_kunciAktivasi";
+
+let intervalAktivasi = null;
+
+function hitungChecksum(dateDigits) {
+  const str = dateDigits + SALT_AKTIVASI;
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    hash = (hash * 31 + str.charCodeAt(i)) % 9973;
+  }
+  return hash.toString().padStart(4, "0");
+}
+
+function validasiKunci(kunciMentah) {
+  const kunci = kunciMentah.replace(/\s+/g, "").toUpperCase();
+  const parts = kunci.split("-");
+  if (parts.length !== 3 || parts[0] !== "FMH") return null;
+
+  const dateDigits = parts[1];
+  const checksum = parts[2];
+  if (dateDigits.length !== 12 || checksum.length !== 4) return null;
+  if (!/^\d{12}$/.test(dateDigits) || !/^\d{4}$/.test(checksum)) return null;
+  if (hitungChecksum(dateDigits) !== checksum) return null;
+
+  const tgl = parseInt(dateDigits.substring(0, 2), 10);
+  const bln = parseInt(dateDigits.substring(2, 4), 10) - 1;
+  const thn = parseInt(dateDigits.substring(4, 8), 10);
+  const jam = parseInt(dateDigits.substring(8, 10), 10);
+  const menit = parseInt(dateDigits.substring(10, 12), 10);
+  const tanggalExpired = new Date(thn, bln, tgl, jam, menit, 0);
+  if (isNaN(tanggalExpired.getTime())) return null;
+
+  return tanggalExpired;
+}
+
+function formatTanggalIndo(tanggal) {
+  const namaBulan = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+  const dd = String(tanggal.getDate()).padStart(2, "0");
+  const mm = namaBulan[tanggal.getMonth()];
+  const yyyy = tanggal.getFullYear();
+  const hh = String(tanggal.getHours()).padStart(2, "0");
+  const mi = String(tanggal.getMinutes()).padStart(2, "0");
+  return `${dd} ${mm} ${yyyy}, ${hh}:${mi}`;
+}
+
+function formatSisaWaktu(ms) {
+  let totalDetik = Math.floor(ms / 1000);
+  const hari = Math.floor(totalDetik / 86400);
+  totalDetik %= 86400;
+  const jam = Math.floor(totalDetik / 3600);
+  totalDetik %= 3600;
+  const menit = Math.floor(totalDetik / 60);
+  const detik = totalDetik % 60;
+
+  let bagian = [];
+  if (hari > 0) bagian.push(hari + "h");
+  bagian.push(String(jam).padStart(2, "0") + "j");
+  bagian.push(String(menit).padStart(2, "0") + "m");
+  bagian.push(String(detik).padStart(2, "0") + "d");
+  return bagian.join(" ");
+}
+
+function mulaiCountdownAktivasi(tanggalExpired) {
+  if (intervalAktivasi) clearInterval(intervalAktivasi);
+  perbaruiCountdown(tanggalExpired);
+  intervalAktivasi = setInterval(() => perbaruiCountdown(tanggalExpired), 1000);
+}
+
+function perbaruiCountdown(tanggalExpired) {
+  const sisaMs = tanggalExpired.getTime() - new Date().getTime();
+
+  if (sisaMs <= 0) {
+    clearInterval(intervalAktivasi);
+    intervalAktivasi = null;
+    kunciKedaluwarsa();
+    return;
+  }
+
+  document.getElementById("infoAktivasi").textContent =
+    "✅ Aktif hingga " + formatTanggalIndo(tanggalExpired) + " — sisa " + formatSisaWaktu(sisaMs);
+}
+
+function kunciKedaluwarsa() {
+  localStorage.removeItem(KEY_KUNCI_TERSIMPAN);
+  document.getElementById("appContent").style.display = "none";
+  document.getElementById("gateOverlay").style.display = "flex";
+  document.getElementById("gateMessage").textContent =
+    "Kunci aktivasi sebelumnya sudah kedaluwarsa. Masukkan kunci baru.";
+  document.getElementById("inputKunci").value = "";
+  alert("⏰ Masa Aktif Sudah Habis\n\nSilakan masukkan kunci aktivasi baru untuk melanjutkan.");
+}
+
+function cekAktivasi() {
+  const kunciInput = document.getElementById("inputKunci").value;
+  const expired = validasiKunci(kunciInput);
+
+  if (!expired) {
+    alert("Kunci aktivasi tidak valid! Periksa kembali penulisannya.");
+    return;
+  }
+  if (expired.getTime() < new Date().getTime()) {
+    alert("Kunci aktivasi ini sudah kedaluwarsa. Minta kunci baru.");
+    return;
+  }
+
+  try {
+    localStorage.setItem(KEY_KUNCI_TERSIMPAN, kunciInput.replace(/\s+/g, "").toUpperCase());
+  } catch (e) {
+    console.warn("LocalStorage tidak tersedia, kunci tidak tersimpan permanen.");
+  }
+  bukaAplikasi(expired);
+}
+
+function bukaAplikasi(tanggalExpired) {
+  document.getElementById("gateOverlay").style.display = "none";
+  document.getElementById("appContent").style.display = "block";
+  mulaiCountdownAktivasi(tanggalExpired);
+  initData();
+  isiDropdownProduk();
+  tampilkanRiwayat();
+}
+
+function cekKunciTersimpan() {
+  const kunciTersimpan = localStorage.getItem(KEY_KUNCI_TERSIMPAN);
+  if (!kunciTersimpan) return;
+
+  const expired = validasiKunci(kunciTersimpan);
+  if (expired && expired.getTime() >= new Date().getTime()) {
+    bukaAplikasi(expired);
+  } else {
+    localStorage.removeItem(KEY_KUNCI_TERSIMPAN);
+    document.getElementById("gateMessage").textContent =
+      "Kunci aktivasi sebelumnya sudah kedaluwarsa. Masukkan kunci baru.";
+  }
+}
+
+document.getElementById("inputKunci").addEventListener("keydown", function(e) {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    cekAktivasi();
+  }
+});
+
+/* ============================================================
+   PASSWORD KELOLA PRODUK
+   Proteksi dasar sisi klien — cukup untuk mencegah orang lain
+   iseng mengubah master produk, bukan keamanan tingkat tinggi.
+   ============================================================ */
+const PASSWORD_KELOLA_PRODUK = "febrispf21";
+
+/* ============================================================
+   DATA MASTER PRODUK BAWAAN
+   ============================================================ */
+const MASTER_DEFAULT = [
+  { nama: "Beef Sliced", gramasi: [250, 450] },
+  { nama: "Beef Saikoro", gramasi: [250, 500] },
+  { nama: "Beef Rounded", gramasi: [500] },
+  { nama: "Chicken Rounded", gramasi: [500] },
+  { nama: "Burger Sapi", gramasi: [250, 280] }
+];
+
+const KEY_MASTER = "yieldProduk_master";
+const KEY_RIWAYAT = "yieldProduk_riwayat";
+
+let masterProduk = [];
+let riwayat = [];
+let dataHasilTerakhir = null;
+
+function initData() {
+  const savedMaster = localStorage.getItem(KEY_MASTER);
+  if (savedMaster) {
+    masterProduk = JSON.parse(savedMaster);
+  } else {
+    masterProduk = JSON.parse(JSON.stringify(MASTER_DEFAULT));
+    simpanMaster();
+  }
+  const savedRiwayat = localStorage.getItem(KEY_RIWAYAT);
+  riwayat = savedRiwayat ? JSON.parse(savedRiwayat) : [];
+}
+
+function simpanMaster() { localStorage.setItem(KEY_MASTER, JSON.stringify(masterProduk)); }
+function simpanRiwayatKeStorage() { localStorage.setItem(KEY_RIWAYAT, JSON.stringify(riwayat)); }
+
+function isiDropdownProduk() {
+  const selectProduk = document.getElementById("selectProduk");
+  selectProduk.innerHTML = "";
+  masterProduk.forEach((p, idx) => {
+    const opt = document.createElement("option");
+    opt.value = idx;
+    opt.textContent = p.nama;
+    selectProduk.appendChild(opt);
+  });
+  isiDropdownGramasi();
+}
+
+function isiDropdownGramasi() {
+  const selectProduk = document.getElementById("selectProduk");
+  const selectGramasi = document.getElementById("selectGramasi");
+  selectGramasi.innerHTML = "";
+  const idx = selectProduk.value;
+  if (idx === "" || !masterProduk[idx]) return;
+  masterProduk[idx].gramasi.forEach(g => {
+    const opt = document.createElement("option");
+    opt.value = g;
+    opt.textContent = g;
+    selectGramasi.appendChild(opt);
+  });
+}
+
+document.getElementById("selectProduk").addEventListener("change", isiDropdownGramasi);
+
+function formatSelisihBertanda(nilai) {
+  return (nilai > 0 ? "+" : "") + nilai.toFixed(2);
+}
+
+function tentukanArahSelisih(selisih, beratBatch) {
+  const selisihAbs = Math.abs(selisih);
+  const rasio = beratBatch > 0 ? selisihAbs / beratBatch : 0;
+
+  if (rasio > 0.15) return "INDIKASI TERTUKAR";
+  return selisih > 0 ? "SURPLUS" : "MINUS";
+}
+
+function hitungYield() {
+  const selectProduk = document.getElementById("selectProduk");
+  const selectGramasi = document.getElementById("selectGramasi");
+  const beratBatchEl = document.getElementById("inputBeratBatch");
+  const jumlahPackEl = document.getElementById("inputJumlahPack");
+
+  if (selectProduk.value === "" || !masterProduk[selectProduk.value]) { alert("Produk belum dipilih!"); return; }
+  if (selectGramasi.value === "") { alert("Gramasi belum dipilih!"); return; }
+  if (beratBatchEl.value === "") { alert("Berat Batch belum diisi!"); return; }
+  if (jumlahPackEl.value === "") { alert("Jumlah Pack belum diisi!"); return; }
+
+  const kodeProduksi = document.getElementById("inputKodeProduksi").value.trim();
+  const kodePacking = document.getElementById("inputKodePacking").value.trim();
+  const batchKe = document.getElementById("inputBatchKe").value.trim();
+  const namaProduk = masterProduk[selectProduk.value].nama;
+  const gramasi = parseFloat(selectGramasi.value);
+  const beratBatch = parseFloat(beratBatchEl.value);
+  const jumlahPack = parseFloat(jumlahPackEl.value);
+  const rework = parseFloat(document.getElementById("inputRework").value) || 0;
+  const dustMeat = parseFloat(document.getElementById("inputDustMeat").value) || 0;
+  const kontaminasi = parseFloat(document.getElementById("inputKontaminasi").value) || 0;
+
+  const beratPack = (jumlahPack * gramasi) / 1000;
+  const totalHasil = beratPack + rework + dustMeat + kontaminasi;
+  const selisih = totalHasil - beratBatch;
+  const yieldPersen = (totalHasil / beratBatch) * 100;
+
+  document.getElementById("cardHasil").style.display = "block";
+  document.getElementById("hasilBeratBatchTampil").textContent = beratBatch.toFixed(2);
+  document.getElementById("hasilBeratPack").textContent = beratPack.toFixed(2);
+  document.getElementById("hasilTotalHasil").textContent = totalHasil.toFixed(2);
+  document.getElementById("hasilSelisih").textContent = formatSelisihBertanda(selisih);
+  document.getElementById("hasilYield").textContent = yieldPersen.toFixed(2) + "%";
+
+  const selisihAbs = Math.abs(selisih);
+  const statusBox = document.getElementById("statusBox");
+  let statusTeks = "";
+  let statusLengkap = "";
+
+  if (selisihAbs <= 2) {
+    statusBox.className = "status-box status-normal";
+    statusBox.innerHTML = "🟢 NORMAL";
+    statusTeks = "NORMAL";
+    statusLengkap = "🟢 NORMAL";
+  } else if (selisihAbs <= 5) {
+    const arah = selisih > 0 ? "SURPLUS" : "MINUS";
+    statusBox.className = "status-box status-cek";
+    statusBox.innerHTML = "🟡 PERLU DICEK<span class='sub'>" + arah + " " + selisihAbs.toFixed(2) + " Kg dari Berat Batch</span>";
+    statusTeks = "PERLU DICEK - " + arah;
+    statusLengkap = "🟡 PERLU DICEK (" + arah + " " + selisihAbs.toFixed(2) + " KG DARI BERAT BATCH)";
+  } else {
+    const arah = tentukanArahSelisih(selisih, beratBatch);
+    let keteranganTampilan;
+    if (arah === "INDIKASI TERTUKAR") {
+      const arahDasar = selisih > 0 ? "SURPLUS" : "MINUS";
+      keteranganTampilan = arahDasar + " " + selisihAbs.toFixed(2) + " Kg dari Berat Batch — TERINDIKASI TERTUKAR DENGAN BATCH LAIN, PERIKSA KEMBALI !!";
+      statusLengkap = "⚠️ PERINGATAN (INDIKASI TERTUKAR DENGAN BATCH LAIN)";
+    } else if (arah === "MINUS") {
+      keteranganTampilan = "MINUS " + selisihAbs.toFixed(2) + " Kg dari Berat Batch. Periksa hasil packing, rework, dust meat, atau kontaminasi.";
+      statusLengkap = "⚠️ PERINGATAN (MINUS " + selisihAbs.toFixed(2) + " KG DARI BERAT BATCH)";
+    } else {
+      keteranganTampilan = "SURPLUS " + selisihAbs.toFixed(2) + " Kg dari Berat Batch. Periksa kemungkinan campuran batch lain atau kesalahan input jumlah pack.";
+      statusLengkap = "⚠️ PERINGATAN (SURPLUS " + selisihAbs.toFixed(2) + " KG DARI BERAT BATCH)";
+    }
+    statusBox.className = "status-box status-warning";
+    statusBox.innerHTML = "<span class='badge'>⚠️ PERINGATAN (" + arah + ")</span><span class='sub'>" + keteranganTampilan + "</span>";
+    statusTeks = "PERINGATAN - " + arah;
+  }
+
+  dataHasilTerakhir = {
+    kodeProduksi, kodePacking, batchKe, namaProduk, gramasi, beratBatch, jumlahPack,
+    beratPack, totalHasil, selisih, yieldPersen, statusTeks, statusLengkap
+  };
+
+  simpanKeRiwayat(dataHasilTerakhir);
+}
+
+/* Pesan WhatsApp: baris status langsung ikon+teks, tanpa kata "Status:" */
+function bagikanWhatsApp() {
+  if (!dataHasilTerakhir) {
+    alert("Belum ada hasil perhitungan untuk dibagikan!");
+    return;
+  }
+  const d = dataHasilTerakhir;
+
+  let teks = "📊 *Hasil Yield Packing SPF*\n\n";
+  if (d.kodeProduksi) teks += `• Kode Produksi: ${d.kodeProduksi}\n`;
+  if (d.kodePacking) teks += `• Kode Packing: ${d.kodePacking}\n`;
+  teks += `• Produk: ${d.namaProduk} (${d.gramasi} gr)\n`;
+  if (d.batchKe) teks += `• Batch Ke-: ${d.batchKe}\n`;
+  teks += `• Berat Batch: ${d.beratBatch.toFixed(2)} Kg\n`;
+  teks += `• Jumlah Pack: ${d.jumlahPack}\n`;
+  teks += `• Berat Pack: ${d.beratPack.toFixed(2)} Kg\n`;
+  teks += `• Total Hasil Keseluruhan: ${d.totalHasil.toFixed(2)} Kg\n`;
+  teks += `• Selisih: ${formatSelisihBertanda(d.selisih)} Kg\n`;
+  teks += `• Yield: ${d.yieldPersen.toFixed(2)}%\n\n`;
+  teks += `${d.statusLengkap}`;
+
+  if (navigator.share) {
+    navigator.share({ text: teks }).catch(() => {
+      bukaLinkWhatsApp(teks);
+    });
+  } else {
+    bukaLinkWhatsApp(teks);
+  }
+}
+
+function bukaLinkWhatsApp(teks) {
+  const url = "https://wa.me/?text=" + encodeURIComponent(teks);
+  window.open(url, "_blank");
+}
+
+function simpanKeRiwayat(data) {
+  const now = new Date();
+  const tanggal = now.toLocaleDateString("id-ID");
+  const jam = now.toLocaleTimeString("id-ID");
+
+  riwayat.unshift({
+    tanggal, jam,
+    kodeProduksi: data.kodeProduksi || "-",
+    kodePacking: data.kodePacking || "-",
+    batchKe: data.batchKe || "-",
+    produk: data.namaProduk,
+    gramasi: data.gramasi,
+    beratBatch: data.beratBatch.toFixed(2),
+    jumlahPack: data.jumlahPack,
+    beratPack: data.beratPack.toFixed(2),
+    totalHasil: data.totalHasil.toFixed(2),
+    selisih: formatSelisihBertanda(data.selisih),
+    yield: data.yieldPersen.toFixed(2),
+    status: data.statusTeks
+  });
+
+  if (riwayat.length > 20) riwayat = riwayat.slice(0, 20);
+  simpanRiwayatKeStorage();
+  tampilkanRiwayat();
+}
+
+function tampilkanRiwayat() {
+  const tbody = document.querySelector("#tabelRiwayat tbody");
+  tbody.innerHTML = "";
+  riwayat.forEach(r => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${r.tanggal}</td><td>${r.jam}</td><td>${r.kodeProduksi || "-"}</td><td>${r.kodePacking || "-"}</td>
+      <td>${r.produk}</td><td>${r.gramasi}</td><td>${r.batchKe || "-"}</td>
+      <td>${r.beratBatch}</td><td>${r.jumlahPack}</td><td>${r.beratPack}</td>
+      <td>${r.totalHasil}</td><td>${r.selisih}</td><td>${r.yield}%</td><td>${r.status || "-"}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function hapusRiwayat() {
+  if (!confirm("Hapus seluruh riwayat perhitungan?")) return;
+  riwayat = [];
+  simpanRiwayatKeStorage();
+  tampilkanRiwayat();
+}
+
+function resetForm() {
+  document.getElementById("selectProduk").selectedIndex = 0;
+  isiDropdownGramasi();
+  document.getElementById("inputKodeProduksi").value = "";
+  document.getElementById("inputKodePacking").value = "";
+  document.getElementById("inputBatchKe").value = "";
+  document.getElementById("inputBeratBatch").value = "";
+  document.getElementById("inputJumlahPack").value = "";
+  document.getElementById("inputRework").value = "";
+  document.getElementById("inputDustMeat").value = "";
+  document.getElementById("inputKontaminasi").value = "";
+  document.getElementById("cardHasil").style.display = "none";
+  dataHasilTerakhir = null;
+}
+
+function exportCSV() {
+  if (riwayat.length === 0) { alert("Belum ada riwayat untuk diexport!"); return; }
+  let csv = "Tanggal,Jam,Kode Produksi,Kode Packing,Produk,Gramasi,Batch Ke-,Berat Batch,Jumlah Pack,Berat Pack,Total Hasil Keseluruhan,Selisih,Yield,Status\n";
+  riwayat.forEach(r => {
+    csv += `${r.tanggal},${r.jam},${r.kodeProduksi || "-"},${r.kodePacking || "-"},${r.produk},${r.gramasi},${r.batchKe || "-"},${r.beratBatch},${r.jumlahPack},${r.beratPack},${r.totalHasil},${r.selisih},${r.yield},${r.status || "-"}\n`;
+  });
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "Riwayat_Yield_Produksi.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* Modal Kelola Produk sekarang minta password dulu sebelum terbuka */
+function bukaModalProduk() {
+  const passwordInput = prompt("Masukkan password untuk mengakses Kelola Produk:");
+  if (passwordInput === null) return; // dibatalkan
+  if (passwordInput !== PASSWORD_KELOLA_PRODUK) {
+    alert("Password salah!");
+    return;
+  }
+  document.getElementById("modalProduk").classList.add("active");
+  resetFormModalProduk();
+  tampilkanDaftarProduk();
+}
+function tutupModalProduk() { document.getElementById("modalProduk").classList.remove("active"); }
+
+function resetFormModalProduk() {
+  document.getElementById("editIndex").value = "-1";
+  document.getElementById("modalNamaProduk").value = "";
+  document.getElementById("modalGramasi").value = "";
+  document.getElementById("btnTambahProduk").textContent = "TAMBAH";
+}
+
+function tambahAtauUpdateProduk() {
+  const nama = document.getElementById("modalNamaProduk").value.trim();
+  const gramasiRaw = document.getElementById("modalGramasi").value.trim();
+  const editIndex = parseInt(document.getElementById("editIndex").value);
+
+  if (!nama || !gramasiRaw) { alert("Nama produk dan gramasi wajib diisi!"); return; }
+
+  const gramasiArr = gramasiRaw.split(",").map(g => parseFloat(g.trim())).filter(g => !isNaN(g));
+  if (gramasiArr.length === 0) { alert("Format gramasi tidak valid! Contoh: 250,450"); return; }
+
+  if (editIndex >= 0) {
+    masterProduk[editIndex] = { nama, gramasi: gramasiArr };
+  } else {
+    masterProduk.push({ nama, gramasi: gramasiArr });
+  }
+
+  simpanMaster();
+  resetFormModalProduk();
+  tampilkanDaftarProduk();
+  isiDropdownProduk();
+}
+
+function tampilkanDaftarProduk() {
+  const container = document.getElementById("daftarProduk");
+  container.innerHTML = "";
+  masterProduk.forEach((p, idx) => {
+    const div = document.createElement("div");
+    div.className = "produk-list-item";
+    div.innerHTML = `
+      <div class="info"><b>${p.nama}</b><br>Gramasi: ${p.gramasi.join(", ")}</div>
+      <div class="aksi">
+        <button class="btn-info" onclick="editProduk(${idx})">Edit</button>
+        <button class="btn-danger" onclick="hapusProduk(${idx})">Hapus</button>
+      </div>`;
+    container.appendChild(div);
+  });
+}
+
+function editProduk(idx) {
+  const p = masterProduk[idx];
+  document.getElementById("editIndex").value = idx;
+  document.getElementById("modalNamaProduk").value = p.nama;
+  document.getElementById("modalGramasi").value = p.gramasi.join(",");
+  document.getElementById("btnTambahProduk").textContent = "SIMPAN PERUBAHAN";
+}
+
+function hapusProduk(idx) {
+  if (!confirm(`Hapus produk "${masterProduk[idx].nama}"?`)) return;
+  masterProduk.splice(idx, 1);
+  simpanMaster();
+  tampilkanDaftarProduk();
+  isiDropdownProduk();
+}
+
+function resetSemuaData() {
+  if (!confirm("Ini akan menghapus SEMUA data (Master Produk & Riwayat) dan mengembalikan ke pengaturan awal. Lanjutkan?")) return;
+  localStorage.removeItem(KEY_MASTER);
+  localStorage.removeItem(KEY_RIWAYAT);
+  initData();
+  isiDropdownProduk();
+  tampilkanRiwayat();
+  resetForm();
+  alert("Semua data telah direset ke pengaturan awal.");
+}
+
+/* ============================================================
+   JALANKAN SAAT HALAMAN DIBUKA
+   ============================================================ */
+cekKunciTersimpan();
+</script>
+</body>
+</html>
